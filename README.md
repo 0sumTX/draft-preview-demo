@@ -14,17 +14,26 @@ One pull request exercised the full lifecycle against the same devnet Program ID
 
 *(Deploy and upgrade durations include cold Agave 3.1.14 installation and `cargo build-sbf` on `ubuntu-24.04`. Close skips toolchain installation.)*
 
+## Try the swap on devnet
+
+Open [the preview comment on PR #3](https://github.com/0sumTX/draft-preview-demo/pull/3#issuecomment-7885209730), click **Simulate**, and open **Simulate on Devnet** under `check_swap`. Set the minimum to `995` and run the simulation. An exact match succeeds. Try `996` to see the rejection. No tokens move.
+
+## Cached builds
+
+On [PR #4](https://github.com/0sumTX/draft-preview-demo/pull/4), Draft posted the [first preview in 129 seconds](https://github.com/0sumTX/draft-preview-demo/actions/runs/50664627749) and updated it in [50 seconds](https://github.com/0sumTX/draft-preview-demo/actions/runs/50664888427) and [56 seconds](https://github.com/0sumTX/draft-preview-demo/actions/runs/50665035474). These times run from job start to comment update. Each push changed the deployed code while keeping the same program ID. The [close job](https://github.com/0sumTX/draft-preview-demo/actions/runs/50665190139) ran in 10 seconds.
+
 ## What's in this repo
 
 - [`.github/workflows/draft-preview.yml`](.github/workflows/draft-preview.yml) — calls `uses: 0sumTX/draft-preview@v1` directly from GitHub Marketplace.
 - [`src/lib.rs`](src/lib.rs) — minimal native Solana program (`solana-program` 4.0.0) that reads `option_env!("DRAFT_PROGRAM_ID")` at compile time.
-- [`Cargo.toml`](Cargo.toml) / [`Cargo.lock`](Cargo.lock) — pinned build for Agave 3.1.14 (`--tools-version v1.56 --arch v3 -- --locked`).
+- [`Cargo.toml`](Cargo.toml) / [`Cargo.lock`](Cargo.lock) — locked build with platform tools v1.56 targeting sBPF v3.
 
-## Workflow used
+## Current workflow
 
 ```yaml
 - uses: 0sumTX/draft-preview@v1
   with:
+    install-sbf: true
     build-cmd: cargo build-sbf --tools-version v1.56 --arch v3 -- --locked
     so-path: target/deploy/draft_hello.so
     max-bytes: 32768
