@@ -27,15 +27,9 @@ jobs:
         if: github.event.action != 'closed'
         run: cargo test --locked --lib
 
-      - name: Install Solana CLI (Agave 3.1.14)
-        if: github.event.action != 'closed'
-        run: |
-          curl --fail --silent --show-error --location https://release.anza.xyz/v3.1.14/install -o "$RUNNER_TEMP/agave-install.sh"
-          sh "$RUNNER_TEMP/agave-install.sh"
-          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
-
-      - uses: 0sumTX/draft-preview@v1
+      - uses: 0sumTX/draft-preview@b00970ff63ca6b0e5d27406df638b5f4f5fd482c
         with:
+          install-sbf: true
           build-cmd: cargo build-sbf --tools-version v1.56 --arch v3 -- --locked
           so-path: target/deploy/swap_preview.so
           idl-path: idl.json
