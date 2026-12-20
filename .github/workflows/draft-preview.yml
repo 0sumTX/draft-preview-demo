@@ -23,19 +23,22 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Cache host test dependencies
+        if: github.event.action != 'closed'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/debug
+          key: swap-tests-ubuntu-24.04-${{ hashFiles('Cargo.lock') }}
+
       - name: Test the swap guard
         if: github.event.action != 'closed'
-        run: cargo test --locked --lib
-
-      - name: Install Solana CLI (Agave 3.1.14)
-        if: github.event.action != 'closed'
         run: |
-          curl --fail --silent --show-error --location https://release.anza.xyz/v3.1.14/install -o "$RUNNER_TEMP/agave-install.sh"
-          sh "$RUNNER_TEMP/agave-install.sh"
-          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+          cargo test --locked --lib
+          cargo clean --locked -p swap_preview
 
       - uses: 0sumTX/draft-preview@v1
         with:
+          install-sbf: true
           build-cmd: cargo build-sbf --tools-version v1.56 --arch v3 -- --locked
           so-path: target/deploy/swap_preview.so
           idl-path: idl.json
