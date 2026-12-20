@@ -36,7 +36,7 @@ jobs:
           cargo test --locked --lib
           cargo clean --locked -p swap_preview
 
-      - uses: 0sumTX/draft-preview@b00970ff63ca6b0e5d27406df638b5f4f5fd482c
+      - uses: 0sumTX/draft-preview@f8abb8c5aeec61db968326949f9e89b5c263806b
         with:
           install-sbf: true
           build-cmd: cargo build-sbf --tools-version v1.56 --arch v3 -- --locked

@@ -28,7 +28,7 @@ fn process(program_id: &Pubkey, _accounts: &[AccountInfo], data: &[u8]) -> Progr
     let minimum_usdt = u64::from_le_bytes(bytes);
     msg!("{} USDC -> {} USDT", INPUT_USDC, OUTPUT_USDT);
     if OUTPUT_USDT >= minimum_usdt {
-        msg!("Swap accepted");
+        msg!("Swap accepted at {} USDT", OUTPUT_USDT);
         Ok(())
     } else {
         msg!("Swap rejected");
