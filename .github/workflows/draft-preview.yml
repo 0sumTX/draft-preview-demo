@@ -23,9 +23,18 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Cache host test dependencies
+        if: github.event.action != 'closed'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: target/debug
+          key: swap-tests-ubuntu-24.04-${{ hashFiles('Cargo.lock') }}
+
       - name: Test the swap guard
         if: github.event.action != 'closed'
-        run: cargo test --locked --lib
+        run: |
+          cargo test --locked --lib
+          cargo clean --locked -p swap_preview
 
       - uses: 0sumTX/draft-preview@b00970ff63ca6b0e5d27406df638b5f4f5fd482c
         with:
