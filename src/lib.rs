@@ -27,7 +27,7 @@ fn process(program_id: &Pubkey, _accounts: &[AccountInfo], data: &[u8]) -> Progr
         .map_err(|_| ProgramError::InvalidInstructionData)?;
     let minimum_usdt = u64::from_le_bytes(bytes);
     msg!("{} USDC -> {} USDT", INPUT_USDC, OUTPUT_USDT);
-    if OUTPUT_USDT > minimum_usdt {
+    if OUTPUT_USDT >= minimum_usdt {
         msg!("Swap accepted");
         Ok(())
     } else {
@@ -47,6 +47,11 @@ mod tests {
     #[test]
     fn accepts_output_above_the_minimum() {
         assert_eq!(quote(994), Ok(()));
+    }
+
+    #[test]
+    fn accepts_output_equal_to_the_minimum() {
+        assert_eq!(quote(995), Ok(()));
     }
 
     #[test]
