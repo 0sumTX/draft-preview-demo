@@ -2,6 +2,18 @@
 
 Live end-to-end showcase of [0sumTX/draft-preview@v1](https://github.com/0sumTX/draft-preview): deploying, upgrading, and tearing down a Solana devnet program from GitHub Actions with **0 SOL, no CI wallet, no RPC key, and no 0tx account**, via [0tx.io/draft](https://0tx.io/draft).
 
+## Try the high score preview
+
+Open [the Draft comment on PR #2](https://github.com/0sumTX/draft-preview-demo/pull/2#issuecomment-7884283825) and choose **Simulate**. Open **Simulate on Devnet** under `check_score`, enter a score and run the simulation. No wallet required.
+
+| Score | Expected log |
+| --- | --- |
+| 41 | `Record stands at 42` |
+| 42 | `Tie at 42` |
+| 43 | `New high score: 43` |
+
+Each simulation starts from 42. Nothing is written to the chain. The PR comment shows when the preview expires.
+
 ## Verified run ([PR #1](https://github.com/0sumTX/draft-preview-demo/pull/1))
 
 One pull request exercised the full lifecycle against the same devnet Program ID ([`CaXvLsQjWjxXN1DvBhYT8td4PFj49U5AMPKmA84n63hx`](https://explorer.solana.com/address/CaXvLsQjWjxXN1DvBhYT8td4PFj49U5AMPKmA84n63hx?cluster=devnet), lease `drf_67a025ee96dbee73`), updating a single sticky PR comment across all three events:
@@ -27,6 +39,7 @@ One pull request exercised the full lifecycle against the same devnet Program ID
   with:
     build-cmd: cargo build-sbf --tools-version v1.56 --arch v3 -- --locked
     so-path: target/deploy/draft_hello.so
+    idl-path: idl.json
     max-bytes: 32768
     pad-to-max-bytes: true
     lease-key: ${{ secrets.DRAFT_PREVIEW_KEY }} # optional
