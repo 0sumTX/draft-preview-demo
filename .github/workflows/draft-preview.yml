@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
 
@@ -30,7 +30,7 @@ jobs:
           sh "$RUNNER_TEMP/agave-install.sh"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
 
-      - uses: 0sumTX/draft-preview@bd98e797a35dfbf557534b4294acfeb3db4eea2b
+      - uses: 0sumTX/draft-preview@9c257c56fd206a5c665ad327fe1092599560ded5
         with:
           build-cmd: cargo build-sbf --tools-version v1.56 --arch v3 -- --locked
           so-path: target/deploy/draft_hello.so

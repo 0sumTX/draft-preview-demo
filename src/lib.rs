@@ -21,6 +21,8 @@ fn process(program_id: &Pubkey, _accounts: &[AccountInfo], data: &[u8]) -> Progr
     };
     if score > HIGH_SCORE {
         msg!("New high score: {}", score);
+    } else if score == HIGH_SCORE {
+        msg!("Tie at {}", HIGH_SCORE);
     } else {
         msg!("Record stands at {}", HIGH_SCORE);
     }
