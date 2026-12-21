@@ -1,0 +1,11 @@
+program swap_preview
+input minimum_usdt:u64
+error BelowMinimum = 6000
+
+# Fixed virtual reserves, in whole test units. No tokens move.
+let input_usdc = 1000
+let pool_usdc = 199000
+let pool_usdt = 199000
+let quote = pool_usdt * input_usdc / (pool_usdc + input_usdc)
+require quote >= minimum_usdt else BelowMinimum
+accept

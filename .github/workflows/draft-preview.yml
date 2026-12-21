@@ -23,25 +23,33 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Cache host test dependencies
+      - name: Test and compile the Rootbit swap
         if: github.event.action != 'closed'
+        run: ./build-rootbit.sh
+
+      - uses: 0sumTX/draft-preview@f8abb8c5aeec61db968326949f9e89b5c263806b # v1.2.1
+        with:
+          so-path: build/swap.so
+          idl-path: idl.json
+          max-bytes: 1024
+          lease-key: ${{ secrets.DRAFT_PREVIEW_KEY }}
+
+  rust-reference:
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Cache host test dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: target/debug
           key: swap-tests-ubuntu-24.04-${{ hashFiles('Cargo.lock') }}
 
-      - name: Test the swap guard
-        if: github.event.action != 'closed'
-        run: |
-          cargo test --locked --lib
-          cargo clean --locked -p swap_preview
-
-      - uses: 0sumTX/draft-preview@v1
-        with:
-          install-sbf: true
-          build-cmd: cargo build-sbf --tools-version v1.56 --arch v3 -- --locked
-          so-path: target/deploy/swap_preview.so
-          idl-path: idl.json
-          max-bytes: 32768
-          pad-to-max-bytes: true
-          lease-key: ${{ secrets.DRAFT_PREVIEW_KEY }}
+      - name: Test the original Rust guard
+        run: cargo test --locked --lib
