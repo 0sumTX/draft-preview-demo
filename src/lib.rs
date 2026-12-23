@@ -39,13 +39,16 @@ fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Progra
     settle(&mut ledger.try_borrow_mut_data()?, quoted, minimum)
 }
 
-fn settle(ledger: &mut [u8], payout: u64, minimum: u64) -> ProgramResult {
+fn settle(ledger: &mut [u8], gross: u64, minimum: u64) -> ProgramResult {
+    let payout = gross - FEE_USDT;
+    let vault_credit = GROSS_USDT - payout;
     if payout < minimum {
         return Err(ProgramError::Custom(BELOW_MINIMUM));
     }
     // USDC trader/pool, then USDT pool/trader/fee vault. One fill per fixture.
     let before = [INPUT_USDC, 0, GROSS_USDT, 0, 0];
-    let after = [0, INPUT_USDC, 0, payout, GROSS_USDT - payout];
+    let after = [0, INPUT_USDC, 0, payout, vault_credit];
+    solana_program::msg!("Fee vault credit: {} USDT", vault_credit);
     if ledger.len() != 40
         || !ledger
             .chunks_exact(8)
