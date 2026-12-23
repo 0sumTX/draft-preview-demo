@@ -30,7 +30,7 @@ jobs:
           path: target/debug
           key: swap-tests-ubuntu-24.04-${{ hashFiles('Cargo.lock') }}
 
-      - uses: 0sumTX/draft-preview@e0f9caf482b866737feb78a357befabc0cfed809
+      - uses: 0sumTX/draft-preview@v1
         with:
           install-sbf: true
           build-cmd: cargo build-sbf --tools-version v1.56 --arch v3 -- --locked
