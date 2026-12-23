@@ -1,0 +1,14 @@
+{
+  "metadata": { "name": "swap_preview", "version": "0.1.0", "spec": "0.1.0" },
+  "instructions": [
+    {
+      "name": "simulate_swap",
+      "discriminator": [1],
+      "accounts": [],
+      "args": [{ "name": "minimum_usdt", "type": "u64" }]
+    }
+  ],
+  "errors": [
+    { "code": 6000, "name": "BelowMinimum", "msg": "The trader would receive less than your minimum." }
+  ]
+}
