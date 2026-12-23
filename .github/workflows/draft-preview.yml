@@ -1,46 +1,58 @@
-name: Solana devnet preview
+name: Swap review
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
-
-concurrency:
-  group: draft-preview-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+    branches: [demo/fee-baseline]
+    types: [opened, synchronize, reopened]
 
 permissions:
-  actions: read
   contents: read
-  pull-requests: write
 
 jobs:
-  preview:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+  host:
+    name: Rust unit tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - run: cargo test --locked --lib
 
-      - name: Cache host test dependencies
-        if: github.event.action != 'closed'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+  replay:
+    name: Draft · Compare trader and fee balances
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # Keep the fixture and policy from the base. Only the program changes.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          path: target/debug
-          key: swap-tests-ubuntu-24.04-${{ hashFiles('Cargo.lock') }}
-
-      - uses: 0sumTX/draft-preview@v1
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install the local Solana runtime
+        run: |
+          python3 -m venv "$RUNNER_TEMP/replay"
+          "$RUNNER_TEMP/replay/bin/pip" install --only-binary=:all: solders==0.29.0
+          echo "$RUNNER_TEMP/replay/bin" >> "$GITHUB_PATH"
+      - uses: 0sumTX/draft-preview@e0f9caf482b866737feb78a357befabc0cfed809 # v1.4.0
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
         with:
+          mode: verify
+          comment: false
           install-sbf: true
-          build-cmd: cargo build-sbf --tools-version v1.56 --arch v3 -- --locked
-          so-path: target/deploy/swap_preview.so
-          verify-cmd: python3 verify_swap.py
-          report-path: target/draft-report.json
-          idl-path: idl.json
-          examples: |
-            Try 995 (accepted) | minimum_usdt=995
-            Try 996 (rejected) | minimum_usdt=996
-          max-bytes: 32768
-          pad-to-max-bytes: true
-          lease-key: ${{ secrets.DRAFT_PREVIEW_KEY }}
+          build-cmd: ./compare.sh "$BASE_SHA" "$PR_SHA" --build-only
+          so-path: target/replay/candidate.so
+          verify-cmd: python3 report.py
+          report-path: target/replay/draft.json
+      - name: Keep the measured balances and Draft report
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: swap-replay
+          path: target/replay/*.json
+          if-no-files-found: error

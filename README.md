@@ -1,15 +1,31 @@
-# Try a swap from a pull request
+# Did the trader get the right amount?
 
-A test pool quotes **995 USDT** for **1,000 USDC**. Set the minimum amount you would accept and see whether the program allows the swap.
+A trader swaps **1,000 USDC** and sets a minimum of **980 USDT**. The test pool quotes at par and charges one 0.5% fee. The trader should receive **995 USDT** and the fee vault should receive **5 USDT**.
 
-1. Click **Simulate** in the Draft comment on the pull request.
-2. Under `check_swap`, open **Simulate on Devnet**.
-3. Enter a whole number for `minimum_usdt` and click **Run Simulation**.
+A payout of 990 also clears the minimum. The five Rust tests cover quote boundaries, malformed input, conservation and the minimum. They never check exactly how the payout is split. The replay does.
 
-Try `994`, `995` and `996`. The quote meets the first two minimums. The last must fail with `BelowMinimum`.
+This is a deliberately constructed example. LiteSVM runs compiled Solana programs against a synthetic ledger. No live pool, real tokens, wallet, RPC connection or deployment is involved in the replay.
 
-## How it works
+## Replay the swap
 
-The fee-free constant-product example uses fixed virtual reserves of 199,000 units per side. The quote is `199000 × 1000 / (199000 + 1000) = 995`. Each run checks the same quote. No real pool, wallet, token transfer or signed transaction is involved.
+Use Python 3.11+, Cargo and Solana's `cargo-build-sbf` with platform tools v1.56. From the base branch of this demo, install the local runtime once.
 
-[Draft for GitHub](https://github.com/0sumTX/draft-preview) deploys the [program](src/lib.rs) to Solana devnet and publishes its [interface](idl.json) from the [workflow](.github/workflows/draft-preview.yml). Run `cargo test --locked` locally or [add previews to your own repo](https://github.com/0sumTX/draft-preview#quick-start-copy-into-githubworkflowsdraft-previewyml).
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install solders==0.29.0
+```
+
+Run the comparison from the PR comment. The two arguments are the base and candidate commits. Both must be available in the local clone. The first build can download compiler tools and Cargo dependencies.
+
+- `target/replay/balances.json` records both program digests, the measured balance changes, and compute usage.
+- `target/replay/draft.json` records the result for the [Draft GitHub Action](https://github.com/0sumTX/draft-preview).
+- A comparison that ran to completion exits 1 for a changed split or 0 for a match. An execution error is inconclusive.
+
+## What actually runs
+
+[One workflow](.github/workflows/draft-preview.yml) runs the PR's Rust tests in one job. A second job uses Draft v1.4.0 in offline verify mode to run this project's comparison. The base branch supplies the verifier and the rule. Only the program is rebuilt from each revision.
+
+[The replay](replay.py) starts two fresh instances with identical ledger bytes, program address and instruction inputs. It reads the trader and fee vault balances after execution. A changed payout fails the check even if both transactions succeed. Only the single synthetic swap is covered.
+
+The diagrams in `art/` visualize the local replay. The 0txio App posts a reviewed summary of the CI results for this demo. Installing the Action alone does not enable App-authored reviews.
