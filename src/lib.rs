@@ -36,7 +36,7 @@ fn process(program_id: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> Progra
         return Err(ProgramError::InvalidAccountData);
     }
 
-    settle(&mut ledger.try_borrow_mut_data()?, quoted, minimum)
+    settle(&mut ledger.try_borrow_mut_data()?, GROSS_USDT, minimum)
 }
 
 fn settle(ledger: &mut [u8], gross: u64, minimum: u64) -> ProgramResult {
