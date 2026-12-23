@@ -21,6 +21,7 @@ jobs:
       - run: cargo test --locked --lib
 
   replay:
+    needs: host
     name: Draft · Compare trader and fee balances
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
@@ -37,7 +38,9 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/replay"
           "$RUNNER_TEMP/replay/bin/pip" install --only-binary=:all: solders==0.29.0
           echo "$RUNNER_TEMP/replay/bin" >> "$GITHUB_PATH"
-      - uses: 0sumTX/draft-preview@e0f9caf482b866737feb78a357befabc0cfed809 # v1.4.0
+      - name: Check settlement against the trusted fee rule
+        id: review
+        uses: 0sumTX/draft-preview@41b0c0ac01658badf562ddfd57a350e2b606f049 # v1.5.0
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_SHA: ${{ github.event.pull_request.head.sha }}
@@ -49,6 +52,49 @@ jobs:
           so-path: target/replay/candidate.so
           verify-cmd: python3 report.py
           report-path: target/replay/draft.json
+      - name: Prepare the browser example after a matching replay
+        if: github.event.pull_request.number == 7 && github.head_ref == 'demo/swap-fee'
+        id: example
+        env:
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+          SHA256: ${{ steps.review.outputs.binary-sha256 }}
+        run: |
+          test -n "$SHA256"
+          jq -e --arg sha "$SHA256" '.status == "passed" and .binary_sha256 == $sha' target/replay/draft.json
+          git show "$PR_SHA:idl.json" > target/replay/idl.json
+      - name: Preview the exact program Draft replayed
+        if: steps.example.outcome == 'success'
+        id: preview
+        uses: 0sumTX/draft-preview@41b0c0ac01658badf562ddfd57a350e2b606f049 # v1.5.0
+        with:
+          mode: deploy
+          comment: false
+          so-path: target/replay/candidate.so
+          expected-sha256: ${{ steps.review.outputs.binary-sha256 }}
+          idl-path: target/replay/idl.json
+          examples: Try the fixed swap | minimum_usdt=980
+      - name: Check preview size and save public lease details
+        if: steps.preview.outcome == 'success'
+        env:
+          LEASE_ID: ${{ steps.preview.outputs.lease-id }}
+          PREVIEW_URL: ${{ steps.preview.outputs.preview-url }}
+          EXPIRES_AT: ${{ steps.preview.outputs.expires-at }}
+          SHA256: ${{ steps.preview.outputs.binary-sha256 }}
+          VERIFIED: ${{ steps.preview.outputs.onchain-verified }}
+          BINARY: ${{ steps.preview.outputs.binary-bytes }}
+          PADDING: ${{ steps.preview.outputs.padding-bytes }}
+          CEILING: ${{ steps.preview.outputs.lease-max-bytes }}
+          CAPACITY: ${{ steps.preview.outputs.onchain-bytes }}
+          RENT: ${{ steps.preview.outputs.rent-fronted-sol }}
+        run: |
+          jq -n '{id:env.LEASE_ID,preview_url:env.PREVIEW_URL,expires_at:env.EXPIRES_AT,
+            sha256:env.SHA256,verified:env.VERIFIED,binary_bytes:env.BINARY,padding_bytes:env.PADDING,
+            max_bytes:env.CEILING,onchain_bytes:env.CAPACITY,rent_fronted_sol:env.RENT}' > target/replay/preview.json
+          test "$VERIFIED" = true
+          test "$PADDING" = 0
+          test "$BINARY" = "$(wc -c < target/replay/candidate.so)"
+          test "$BINARY" = "$CEILING"
+          test "$BINARY" = "$CAPACITY"
       - name: Keep the measured balances and Draft report
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
